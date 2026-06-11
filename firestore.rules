@@ -1,0 +1,42 @@
+// firestore.rules
+// Deploy with: firebase deploy --only firestore:rules
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper functions ───────────────────────────────────────────
+    function isAdmin() {
+      return request.auth != null && 
+             request.auth.token.email == 'ooo993740@gmail.com';
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // ─── Products: public read, admin write ──────────────────────────
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ─── Orders: anyone can create, only admin can read/update ───────
+    match /orders/{orderId} {
+      allow create: if true;           // customers place orders
+      allow read, update: if isAdmin(); // only admin manages them
+      allow delete: if isAdmin();
+    }
+
+    // ─── Config (delivery prices, settings): admin only ──────────────
+    match /config/{docId} {
+      allow read: if true;             // delivery prices needed for order form
+      allow write: if isAdmin();
+    }
+
+    // ─── Deny everything else ────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
